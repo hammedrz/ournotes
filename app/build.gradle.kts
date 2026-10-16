@@ -68,6 +68,13 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+// The screenshot tests compare against the reference images in src/test/screenshots/. Declaring them
+// as inputs makes a changed reference image re-run the tests instead of leaving them up to date or
+// restoring them from the build cache.
+tasks.withType<Test>().configureEach {
+  inputs.dir("src/test/screenshots").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

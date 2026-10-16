@@ -14,6 +14,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -22,13 +24,17 @@ class NoteScreensScreenshotTest {
 
   @get:Rule val composeTestRule = createComposeRule()
 
+  // A fixed local date and time, so the dates on screen match the reference images on any machine,
+  // in any time zone, on any day.
+  private val timestamp = LocalDateTime.of(2026, 2, 14, 19, 30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
   private val sampleNotes =
     listOf(
-      Note(id = 1, title = "Our first date", content = "The little café on the corner, rain on the windows, and you laughing at my terrible joke.", colorHex = "theme_primary", isPinned = true),
-      Note(id = 2, title = "Things you love", content = "Peonies\nEarl grey with honey\nSunday mornings", colorHex = "theme_surface", isPinned = true),
-      Note(id = 3, title = "Weekend plans", content = "Farmers market, then a long walk by the river.", colorHex = "theme_secondary"),
-      Note(id = 4, title = "Anniversary ideas", content = "Picnic under the stars? Handwritten letters, one for every month.", colorHex = "theme_tertiary"),
-      Note(id = 5, title = "", content = "Remember to call your mom back ♥", colorHex = "theme_variant"),
+      Note(id = 1, title = "Our first date", content = "The little café on the corner, rain on the windows, and you laughing at my terrible joke.", timestamp = timestamp, colorHex = "theme_primary", isPinned = true),
+      Note(id = 2, title = "Things you love", content = "Peonies\nEarl grey with honey\nSunday mornings", timestamp = timestamp, colorHex = "theme_surface", isPinned = true),
+      Note(id = 3, title = "Weekend plans", content = "Farmers market, then a long walk by the river.", timestamp = timestamp, colorHex = "theme_secondary"),
+      Note(id = 4, title = "Anniversary ideas", content = "Picnic under the stars? Handwritten letters, one for every month.", timestamp = timestamp, colorHex = "theme_tertiary"),
+      Note(id = 5, title = "", content = "Remember to call your mom back ♥", timestamp = timestamp, colorHex = "theme_variant"),
     )
 
   private fun captureList(darkTheme: Boolean, notes: List<Note>, name: String) {
