@@ -1,18 +1,24 @@
-*.iml
+# Gradle / Kotlin
 .gradle
 .kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
+
+# IDE
+/.idea/
+*.iml
+.DS_Store
+
+# Machine-specific config and secrets — never commit these
 local.properties
 .env
-debug.keystore
+*.jks
+*.keystore
+*.p12
+
+# Release outputs
+/app/release/
+*.apk
+*.aab

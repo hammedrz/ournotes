@@ -1,0 +1,60 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # gradle/gradle-daemon-jvm.properties pins the Gradle daemon to JDK 25, so install that
+      # rather than a JDK that Gradle would then have to download a second toolchain beside.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # The basic cache provider is MIT-licensed; v6's default "enhanced" provider is a
+      # proprietary component under Gradle's separate terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # Without KEYSTORE_PATH / STORE_PASSWORD / KEY_PASSWORD the release APK is built unsigned.
+      - name: Build debug and release
+        run: ./gradlew assembleDebug assembleRelease
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ournotes-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      # verifyRoborazziDebug runs testDebugUnitTest in verify mode, so every unit test runs once
+      # and any screenshot that drifts from app/src/test/screenshots/ fails the build.
+      - name: Unit tests and screenshot verification
+        run: ./gradlew testDebugUnitTest verifyRoborazziDebug
+
+      - name: Upload screenshot diffs and test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: roborazzi-diffs
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports/tests
+          if-no-files-found: ignore

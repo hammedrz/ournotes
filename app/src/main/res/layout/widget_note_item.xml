@@ -3,7 +3,8 @@
     android:id="@+id/item_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:textColor="#FF424242"
+    android:lineSpacingExtra="3dp"
+    android:textColor="#FF6E5A5D"
     android:textSize="14sp"
     android:paddingTop="2dp"
     android:paddingBottom="2dp" />

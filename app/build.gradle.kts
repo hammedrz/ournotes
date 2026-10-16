@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.ournotes"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.noteswidget.vknlyt"
+    applicationId = "com.ournotes"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -20,19 +20,29 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // Keys never live in the repo. Release signing is read from the environment; without it,
+  // assembleRelease produces an unsigned APK. A git-ignored debug.keystore in the project root
+  // keeps debug signatures stable; otherwise the SDK's default debug key is used.
+  val releaseKeystore = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks")
+  val hasReleaseSigning = releaseKeystore.exists() && System.getenv("STORE_PASSWORD") != null
+  val localDebugKeystore = file("${rootDir}/debug.keystore")
+
   signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+    if (hasReleaseSigning) {
+      create("release") {
+        storeFile = releaseKeystore
+        storePassword = System.getenv("STORE_PASSWORD")
+        keyAlias = "upload"
+        keyPassword = System.getenv("KEY_PASSWORD")
+      }
     }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    if (localDebugKeystore.exists()) {
+      create("debugConfig") {
+        storeFile = localDebugKeystore
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
   }
 
@@ -41,10 +51,10 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      signingConfig = signingConfigs.getByName("debugConfig")
+      if (localDebugKeystore.exists()) signingConfig = signingConfigs.getByName("debugConfig")
     }
   }
   compileOptions {
@@ -56,6 +66,13 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+}
+
+// The screenshot tests compare against the reference images in src/test/screenshots/. Declaring them
+// as inputs makes a changed reference image re-run the tests instead of leaving them up to date or
+// restoring them from the build cache.
+tasks.withType<Test>().configureEach {
+  inputs.dir("src/test/screenshots").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files

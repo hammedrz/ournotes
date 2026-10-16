@@ -1,160 +1,170 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="match_parent">
 
-    <!-- Top header with index and pin status -->
-    <RelativeLayout
+    <!-- Rounded background; tinted per note color so the corners survive updates -->
+    <ImageView
+        android:id="@+id/widget_bg"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp">
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_background" />
 
-        <TextView
-            android:id="@+id/widget_index_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="No Notes"
-            android:textColor="#FF757575"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true" />
-
-        <TextView
-            android:id="@+id/widget_pin_indicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="💖 Pinned"
-            android:textColor="#FFB46B70"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true" />
-    </RelativeLayout>
-
-    <!-- Main Note Body (clickable to open note in app) -->
     <LinearLayout
-        android:id="@+id/widget_click_container"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:clickable="true"
-        android:focusable="true">
+        android:paddingStart="18dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="10dp">
 
-        <TextView
-            android:id="@+id/widget_title_text"
+        <!-- Top header with index and pin status -->
+        <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Welcome to ournotes!"
-            android:textColor="#FF212121"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:layout_marginBottom="6dp">
 
-        <FrameLayout
+            <TextView
+                android:id="@+id/widget_index_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:letterSpacing="0.08"
+                android:text="No Notes"
+                android:textColor="#FF9C8588"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/widget_pin_indicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:text="♥"
+                android:textColor="#FFA3485A"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <!-- Main Note Body (clickable to open note in app) -->
+        <LinearLayout
+            android:id="@+id/widget_click_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="4dp">
-
-            <ListView
-                android:id="@+id/widget_content_list"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:divider="@null"
-                android:dividerHeight="0dp"
-                android:nestedScrollingEnabled="true"
-                android:scrollbars="vertical"
-                android:visibility="gone" />
+            android:clickable="true"
+            android:focusable="true"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/widget_content_text"
+                android:id="@+id/widget_title_text"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:text="Tap the '+' button to add your first note, or type inside the app to edit."
-                android:textColor="#FF424242"
-                android:textSize="14sp"
-                android:visibility="visible" />
-        </FrameLayout>
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:maxLines="1"
+                android:text="A note for us"
+                android:textColor="#FF2B1F21"
+                android:textSize="19sp" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1">
+
+                <ListView
+                    android:id="@+id/widget_content_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:divider="@null"
+                    android:dividerHeight="0dp"
+                    android:nestedScrollingEnabled="true"
+                    android:scrollbars="none"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/widget_content_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:lineSpacingExtra="3dp"
+                    android:text="Tap + to write your first note."
+                    android:textColor="#FF6E5A5D"
+                    android:textSize="14sp"
+                    android:visibility="visible" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- Bottom Controls Area -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Previous note button -->
+            <ImageView
+                android:id="@+id/btn_widget_prev"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:clickable="true"
+                android:contentDescription="Previous Note"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_prev" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Refresh button -->
+            <ImageView
+                android:id="@+id/btn_widget_refresh"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:clickable="true"
+                android:contentDescription="Refresh Widget"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_widget_refresh" />
+
+            <FrameLayout
+                android:layout_width="16dp"
+                android:layout_height="0dp" />
+
+            <!-- Quick Add Note button -->
+            <ImageView
+                android:id="@+id/btn_widget_add"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:clickable="true"
+                android:contentDescription="New Note"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_add" />
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Next note button -->
+            <ImageView
+                android:id="@+id/btn_widget_next"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:clickable="true"
+                android:contentDescription="Next Note"
+                android:focusable="true"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_next" />
+        </LinearLayout>
     </LinearLayout>
-
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#FFE0E0E0"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"/>
-
-    <!-- Bottom Controls Area -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <!-- Previous note button -->
-        <ImageView
-            android:id="@+id/btn_widget_prev"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/ic_widget_prev"
-            android:contentDescription="Previous Note"
-            android:clickable="true"
-            android:focusable="true"/>
-
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <!-- Refresh button -->
-        <ImageView
-            android:id="@+id/btn_widget_refresh"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/ic_widget_refresh"
-            android:contentDescription="Refresh Widget"
-            android:clickable="true"
-            android:focusable="true"/>
-
-        <FrameLayout
-            android:layout_width="16dp"
-            android:layout_height="0dp"/>
-
-        <!-- Quick Add Note button -->
-        <ImageView
-            android:id="@+id/btn_widget_add"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/ic_widget_add"
-            android:contentDescription="New Note"
-            android:clickable="true"
-            android:focusable="true"/>
-
-        <FrameLayout
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <!-- Next note button -->
-        <ImageView
-            android:id="@+id/btn_widget_next"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:padding="4dp"
-            android:src="@drawable/ic_widget_next"
-            android:contentDescription="Next Note"
-            android:clickable="true"
-            android:focusable="true"/>
-    </LinearLayout>
-</LinearLayout>
+</FrameLayout>
