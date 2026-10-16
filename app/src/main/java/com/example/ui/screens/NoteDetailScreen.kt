@@ -6,15 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Note
@@ -42,12 +42,12 @@ data class M3ColorOption(
 fun getM3ColorOptions(): List<M3ColorOption> {
     val scheme = MaterialTheme.colorScheme
     return listOf(
-        M3ColorOption("theme_surface", "Cream Rose", { scheme.surface }, { scheme.onSurface }),
-        M3ColorOption("theme_primary", "Dusty Rose", { scheme.primaryContainer }, { scheme.onPrimaryContainer }),
-        M3ColorOption("theme_secondary", "Blush Pink", { scheme.secondaryContainer }, { scheme.onSecondaryContainer }),
-        M3ColorOption("theme_tertiary", "Burgundy Wine", { scheme.tertiaryContainer }, { scheme.onTertiaryContainer }),
-        M3ColorOption("theme_variant", "Soft Slate", { scheme.surfaceVariant }, { scheme.onSurfaceVariant }),
-        M3ColorOption("theme_error", "Rosebud Red", { scheme.errorContainer }, { scheme.onErrorContainer })
+        M3ColorOption("theme_surface", "Paper", { scheme.surface }, { scheme.onSurface }),
+        M3ColorOption("theme_primary", "Rose", { scheme.primaryContainer }, { scheme.onPrimaryContainer }),
+        M3ColorOption("theme_secondary", "Peach", { scheme.secondaryContainer }, { scheme.onSecondaryContainer }),
+        M3ColorOption("theme_tertiary", "Lilac", { scheme.tertiaryContainer }, { scheme.onTertiaryContainer }),
+        M3ColorOption("theme_variant", "Linen", { scheme.surfaceVariant }, { scheme.onSurfaceVariant }),
+        M3ColorOption("theme_error", "Cherry Blossom", { scheme.errorContainer }, { scheme.onErrorContainer })
     )
 }
 
@@ -68,7 +68,7 @@ fun resolveNoteColors(colorHex: String): Pair<Color, Color> {
                 val green = parsedColor.green
                 val blue = parsedColor.blue
                 val luminance = 0.299f * red + 0.587f * green + 0.114f * blue
-                val textColor = if (luminance <= 0.6f) Color.White else Color(0xFF1C1B1F)
+                val textColor = if (luminance <= 0.6f) Color.White else Color(0xFF2B1F21)
                 Pair(parsedColor, textColor)
             } catch (e: Exception) {
                 Pair(scheme.surface, scheme.onSurface)
@@ -77,7 +77,7 @@ fun resolveNoteColors(colorHex: String): Pair<Color, Color> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun NoteDetailScreen(
     note: Note?,
@@ -124,19 +124,21 @@ fun NoteDetailScreen(
     )
 
     val editPlaceholderColor = remember(editTextColor) {
-        editTextColor.copy(alpha = 0.5f)
+        editTextColor.copy(alpha = 0.4f)
     }
 
     // Live metadata metrics
     val wordCount = remember(content) {
         if (content.isBlank()) 0 else content.split("\\s+".toRegex()).filter { it.isNotEmpty() }.size
     }
-    val charCount = remember(content) { content.length }
 
+    // Reads like the date line at the top of a letter
     val formattedDate = remember(note) {
-        val timestamp = note?.timestamp ?: System.currentTimeMillis()
-        val sdf = SimpleDateFormat("MMMM dd, yyyy 'at' h:mm a", Locale.getDefault())
-        sdf.format(Date(timestamp))
+        if (note == null) {
+            SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date())
+        } else {
+            SimpleDateFormat("MMMM d, yyyy · h:mm a", Locale.getDefault()).format(Date(note.timestamp))
+        }
     }
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -144,8 +146,8 @@ fun NoteDetailScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Note") },
-            text = { Text("Are you sure you want to permanently delete this note?") },
+            title = { Text("Delete this note?") },
+            text = { Text("It will be gone for good.") },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
@@ -156,7 +158,7 @@ fun NoteDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Keep it")
                 }
             }
         )
@@ -165,44 +167,47 @@ fun NoteDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
-                    Text(
-                        text = if (note == null) "New Note" else "Edit Note", 
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        letterSpacing = (-0.5).sp
-                    ) 
-                },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate back")
                     }
                 },
                 actions = {
-                    // Styled Star Pinned Icon button
+                    // Heart toggle keeps a note among the favorites
                     IconButton(onClick = { isPinned = !isPinned }) {
                         Icon(
-                            imageVector = Icons.Filled.Star,
+                            imageVector = if (isPinned) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = if (isPinned) "Unstar note" else "Star note",
-                            tint = if (isPinned) Color(0xFFFBBF24) else editTextColor.copy(alpha = 0.3f)
+                            tint = if (isPinned) MaterialTheme.colorScheme.primary else editTextColor.copy(alpha = 0.45f)
                         )
                     }
 
                     // Delete button if editing an existing note
                     if (note != null && onDeleteClick != null) {
                         IconButton(onClick = { showDeleteConfirm = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete note", tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "Delete note",
+                                tint = editTextColor.copy(alpha = 0.45f)
+                            )
                         }
                     }
 
                     // Save Checkmark button
-                    IconButton(
+                    FilledIconButton(
                         onClick = {
                             onSaveClick(note?.id ?: 0L, title, content, selectedColorHex, isPinned)
                         },
-                        modifier = Modifier.testTag("save_note_button")
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier
+                            .padding(start = 4.dp, end = 8.dp)
+                            .testTag("save_note_button")
                     ) {
-                        Icon(Icons.Filled.Done, contentDescription = "Save Note", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Filled.Check, contentDescription = "Save Note", modifier = Modifier.size(20.dp))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -220,126 +225,47 @@ fun NoteDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
+                .padding(horizontal = 4.dp)
         ) {
-            // Meta updates row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Last saved: $formattedDate",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = editTextColor.copy(alpha = 0.6f)
-                )
-            }
-
-            // High-fidelity backgrounds swatches capsule
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (editTextColor == Color.White) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.05f)
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "MATERIAL PALETTE",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        color = editTextColor.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val colorOptions = getM3ColorOptions()
-                        colorOptions.forEach { option ->
-                            val color = option.getBgColor()
-                            val isSelected = selectedColorHex == option.key
-
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(color)
-                                    .border(
-                                        width = if (isSelected) 3.dp else 1.dp,
-                                        color = if (isSelected) {
-                                            if (editTextColor == Color.White) Color.White else MaterialTheme.colorScheme.primary
-                                        } else {
-                                            editTextColor.copy(alpha = 0.15f)
-                                        },
-                                        shape = CircleShape
-                                    )
-                                    .clickable { selectedColorHex = option.key },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Done,
-                                        contentDescription = option.name,
-                                        tint = option.getTextColor(),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Text(
+                text = formattedDate,
+                style = MaterialTheme.typography.labelMedium,
+                color = editTextColor.copy(alpha = 0.55f),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
 
             // Title input area
             TextField(
                 value = title,
                 onValueChange = { title = it },
-                placeholder = { 
+                placeholder = {
                     Text(
-                        text = "Give your note a title...", 
-                        color = editPlaceholderColor, 
-                        fontSize = 24.sp, 
-                        fontWeight = FontWeight.Bold
-                    ) 
+                        text = "Title",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 36.sp),
+                        color = editPlaceholderColor
+                    )
                 },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 28.sp,
+                    lineHeight = 36.sp,
                     color = editTextColor
                 ),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = editTextColor
-                ),
+                colors = transparentFieldColors(cursorColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp)
                     .testTag("note_title_input")
             )
 
-            // Dynamic fine separator
+            // Small rose accent instead of a full-width rule
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(editTextColor.copy(alpha = 0.12f))
+                    .padding(start = 16.dp, top = 2.dp, bottom = 4.dp)
+                    .size(width = 28.dp, height = 2.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
             )
 
             // Content body typing zone
@@ -351,66 +277,86 @@ fun NoteDetailScreen(
                 TextField(
                     value = content,
                     onValueChange = { content = it },
-                    placeholder = { Text("Start typing down your brilliant thoughts here...", color = editPlaceholderColor, fontSize = 16.sp) },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        color = editTextColor,
-                        lineHeight = 24.sp
-                    ),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        disabledContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        cursorColor = editTextColor
-                    ),
+                    placeholder = {
+                        Text(
+                            "Write something from the heart…",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = editPlaceholderColor
+                        )
+                    },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = editTextColor),
+                    colors = transparentFieldColors(cursorColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag("note_content_input")
                 )
             }
 
-            // Stats Footer Tray
+            // Footer: color swatches and a quiet word count
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp, top = 8.dp),
-                horizontalArrangement = Arrangement.End,
+                    .padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (editTextColor == Color.White) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.05f)
-                    ),
-                    modifier = Modifier.padding(start = 8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "$wordCount ${if (wordCount == 1) "word" else "words"}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = editTextColor.copy(alpha = 0.7f)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(width = 1.dp, height = 12.dp)
-                                .background(editTextColor.copy(alpha = 0.2f))
-                                .align(Alignment.CenterVertically)
-                        )
-                        Text(
-                            text = "$charCount ${if (charCount == 1) "char" else "chars"}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = editTextColor.copy(alpha = 0.7f)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    getM3ColorOptions().forEach { option ->
+                        ColorSwatch(
+                            color = option.getBgColor(),
+                            name = option.name,
+                            selected = selectedColorHex == option.key,
+                            ringColor = MaterialTheme.colorScheme.primary,
+                            edgeColor = editTextColor.copy(alpha = 0.15f),
+                            onClick = { selectedColorHex = option.key }
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Text(
+                    text = "$wordCount ${if (wordCount == 1) "word" else "words"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = editTextColor.copy(alpha = 0.5f)
+                )
             }
         }
     }
+}
+
+@Composable
+private fun transparentFieldColors(cursorColor: Color) = TextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    disabledContainerColor = Color.Transparent,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    cursorColor = cursorColor
+)
+
+@Composable
+private fun ColorSwatch(
+    color: Color,
+    name: String,
+    selected: Boolean,
+    ringColor: Color,
+    edgeColor: Color,
+    onClick: () -> Unit
+) {
+    // Outer ring marks the selection; the inner dot is the note color itself
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .border(1.5.dp, if (selected) ringColor else Color.Transparent, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = name
+                this.selected = selected
+            }
+            .padding(5.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(1.dp, edgeColor, CircleShape)
+    )
 }

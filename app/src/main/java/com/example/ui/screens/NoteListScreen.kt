@@ -1,17 +1,21 @@
 package com.example.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
@@ -20,19 +24,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.model.Note
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NoteListScreen(
     notes: List<Note>,
@@ -99,29 +104,22 @@ fun NoteListScreen(
     }
 
     if (showCollabDialog) {
+        val fieldShape = RoundedCornerShape(14.dp)
         AlertDialog(
             onDismissRequest = { showCollabDialog = false },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = "Collab Settings Icon",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Text("Sync & Collaboration", fontWeight = FontWeight.Bold)
-                }
+                Text("Write together", style = MaterialTheme.typography.headlineSmall)
             },
             text = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
-                        text = "Connect with partners using a shared code or custom server endpoint to edit notes together.",
-                        fontSize = 12.sp,
+                        text = "Share the same key with your person to keep one set of notes between you.",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -129,45 +127,52 @@ fun NoteListScreen(
                     OutlinedTextField(
                         value = workspaceKey,
                         onValueChange = { workspaceKey = it },
-                        label = { Text("Workspace Share Key") },
+                        label = { Text("Shared key") },
                         placeholder = { Text("e.g. shared_collab_notes") },
                         singleLine = true,
+                        shape = fieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
                         value = syncBaseUrl,
                         onValueChange = { syncBaseUrl = it },
-                        label = { Text("Custom Sync URL Endpoint") },
+                        label = { Text("Sync server URL") },
                         placeholder = { Text("https://example.com/api/") },
                         singleLine = true,
+                        shape = fieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
                         value = syncUsername,
                         onValueChange = { syncUsername = it },
-                        label = { Text("Sync Username (Basic Auth)") },
+                        label = { Text("Username") },
                         placeholder = { Text("your_username") },
                         singleLine = true,
+                        shape = fieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
                         value = syncPassword,
                         onValueChange = { syncPassword = it },
-                        label = { Text("Sync Password (Basic Auth)") },
+                        label = { Text("Password") },
                         placeholder = { Text("your_password") },
                         singleLine = true,
                         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        shape = fieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Divider()
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
 
-                    Text("Local Data Backup", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Backup", style = MaterialTheme.typography.titleMedium)
 
-                    Button(
+                    OutlinedButton(
                         onClick = {
                             val json = onExportClick()
                             if (json != null) {
@@ -176,20 +181,19 @@ fun NoteListScreen(
                                 android.widget.Toast.makeText(context, "Failed to export notes to format", android.widget.Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Filled.Build, contentDescription = "Export Format", modifier = Modifier.padding(end = 8.dp))
-                        Text("Export Notes to JSON format")
+                        Text("Copy notes as JSON")
                     }
 
                     var importText by remember { mutableStateOf("") }
                     OutlinedTextField(
                         value = importText,
                         onValueChange = { importText = it },
-                        label = { Text("Paste Notes JSON block to Import") },
+                        label = { Text("Paste a backup to restore") },
                         placeholder = { Text("[{\"title\":\"Hello\",...}]") },
                         maxLines = 3,
+                        shape = fieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -210,8 +214,7 @@ fun NoteListScreen(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = importText.isNotBlank()
                     ) {
-                        Icon(Icons.Filled.Done, contentDescription = "Import Icons", modifier = Modifier.padding(end = 8.dp))
-                        Text("Import Backup JSON")
+                        Text("Restore backup")
                     }
                 }
             },
@@ -223,26 +226,37 @@ fun NoteListScreen(
         )
     }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
         topBar = {
             LargeTopAppBar(
                 title = {
-                    Text(
-                        text = "ournotes",
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "ournotes",
+                            fontStyle = FontStyle.Italic
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(14.dp)
+                        )
+                    }
                 },
                 actions = {
                     // Sync Status Indicator & Trigger Button
                     if (isSyncing) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 12.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 1.5.dp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -250,8 +264,7 @@ fun NoteListScreen(
                         IconButton(onClick = onSyncClick) {
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Sync notes with server",
-                                tint = MaterialTheme.colorScheme.primary
+                                contentDescription = "Sync notes with server"
                             )
                         }
                     }
@@ -266,27 +279,33 @@ fun NoteListScreen(
 
                     IconButton(onClick = { isGridView = !isGridView }) {
                         Icon(
-                            imageVector = if (isGridView) Icons.Filled.List else Icons.Filled.Menu,
+                            imageVector = if (isGridView) Icons.AutoMirrored.Filled.List else Icons.Filled.Menu,
                             contentDescription = if (isGridView) "Switch to List View" else "Switch to Grid View"
                         )
                     }
                 },
                 colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddNoteClick,
                 modifier = Modifier.testTag("add_note_fab"),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp, pressedElevation = 1.dp)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = "Add Note")
             }
         },
-        modifier = modifier
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -294,14 +313,14 @@ fun NoteListScreen(
                 .padding(innerPadding)
         ) {
             // Search Bar
-            OutlinedTextField(
+            TextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
                     .testTag("search_input"),
-                placeholder = { Text("Search title or content...") },
+                placeholder = { Text("Search our notes") },
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = "Search Icon") },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -311,52 +330,34 @@ fun NoteListScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(24.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
+                    unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
             )
 
             // Sync status feedback banner
             if (syncSuccess != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFC8E6C9),
-                        contentColor = Color(0xFF1B5E20)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Check, contentDescription = "Sync success", modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = syncSuccess, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
+                SyncNotice(
+                    text = syncSuccess,
+                    icon = Icons.Filled.Check,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             } else if (syncError != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFCDD2),
-                        contentColor = Color(0xFFB71C1C)
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Warning, contentDescription = "Sync warning", modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = syncError, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
+                SyncNotice(
+                    text = syncError,
+                    icon = Icons.Filled.Warning,
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
             }
 
             if (filteredNotes.isEmpty()) {
@@ -369,94 +370,158 @@ fun NoteListScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(32.dp)
+                        modifier = Modifier.padding(horizontal = 48.dp, vertical = 32.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = "No Notes Icon",
-                            modifier = Modifier.size(96.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (searchQuery.isEmpty()) Icons.Filled.Favorite else Icons.Outlined.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(28.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            text = if (searchQuery.isEmpty()) "No Notes Yet" else "No matching results",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = if (searchQuery.isEmpty()) "Nothing written yet" else "No notes found",
+                            style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (searchQuery.isEmpty()) {
-                                "Tap '+' to add a note. Your notes can also be displayed on your phone's Home Screen widget!"
+                                "Tap + to leave a little note. It will bloom on your home screen too."
                             } else {
-                                "Try modifying your search text to locate other saved notes."
+                                "Try a different word."
                             },
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
             } else {
+                // Section labels only matter when there is something to separate
+                val showSections = pinnedNotes.isNotEmpty() && otherNotes.isNotEmpty()
+                val listPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 96.dp)
+
                 // Notes List or Grid view
                 if (isGridView) {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(16.dp),
+                    LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Fixed(2),
+                        contentPadding = listPadding,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalItemSpacing = 12.dp,
                         modifier = Modifier.weight(1f)
                     ) {
-                        if (pinnedNotes.isNotEmpty()) {
-                            items(pinnedNotes, key = { "pinned_${it.id}" }) { note ->
-                                NoteItemCard(
-                                    note = note,
-                                    onClick = { onNoteClick(note.id) },
-                                    onPinClick = { onTogglePin(note) },
-                                    onDeleteClick = { onDeleteNote(note) }
-                                )
+                        if (showSections) {
+                            item(key = "header_pinned", span = StaggeredGridItemSpan.FullLine) {
+                                SectionLabel("favorites")
                             }
                         }
-                        if (otherNotes.isNotEmpty()) {
-                            items(otherNotes, key = { "other_${it.id}" }) { note ->
-                                NoteItemCard(
-                                    note = note,
-                                    onClick = { onNoteClick(note.id) },
-                                    onPinClick = { onTogglePin(note) },
-                                    onDeleteClick = { onDeleteNote(note) }
-                                )
+                        items(pinnedNotes, key = { it.id }) { note ->
+                            NoteItemCard(
+                                note = note,
+                                onClick = { onNoteClick(note.id) },
+                                onPinClick = { onTogglePin(note) },
+                                onDeleteClick = { onDeleteNote(note) },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+                        if (showSections) {
+                            item(key = "header_other", span = StaggeredGridItemSpan.FullLine) {
+                                SectionLabel("everything else", Modifier.padding(top = 8.dp))
                             }
+                        }
+                        items(otherNotes, key = { it.id }) { note ->
+                            NoteItemCard(
+                                note = note,
+                                onClick = { onNoteClick(note.id) },
+                                onPinClick = { onTogglePin(note) },
+                                onDeleteClick = { onDeleteNote(note) },
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = listPadding,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        if (pinnedNotes.isNotEmpty()) {
-                            items(pinnedNotes, key = { "pinned_${it.id}" }) { note ->
-                                NoteItemCard(
-                                    note = note,
-                                    onClick = { onNoteClick(note.id) },
-                                    onPinClick = { onTogglePin(note) },
-                                    onDeleteClick = { onDeleteNote(note) }
-                                )
+                        if (showSections) {
+                            item(key = "header_pinned") {
+                                SectionLabel("favorites")
                             }
                         }
-                        if (otherNotes.isNotEmpty()) {
-                            items(otherNotes, key = { "other_${it.id}" }) { note ->
-                                NoteItemCard(
-                                    note = note,
-                                    onClick = { onNoteClick(note.id) },
-                                    onPinClick = { onTogglePin(note) },
-                                    onDeleteClick = { onDeleteNote(note) }
-                                )
+                        items(pinnedNotes, key = { it.id }) { note ->
+                            NoteItemCard(
+                                note = note,
+                                onClick = { onNoteClick(note.id) },
+                                onPinClick = { onTogglePin(note) },
+                                onDeleteClick = { onDeleteNote(note) },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+                        if (showSections) {
+                            item(key = "header_other") {
+                                SectionLabel("everything else", Modifier.padding(top = 8.dp))
                             }
+                        }
+                        items(otherNotes, key = { it.id }) { note ->
+                            NoteItemCard(
+                                note = note,
+                                onClick = { onNoteClick(note.id) },
+                                onPinClick = { onTogglePin(note) },
+                                onDeleteClick = { onDeleteNote(note) },
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontStyle = FontStyle.Italic,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 4.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun SyncNotice(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    containerColor: Color,
+    contentColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(text = text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -472,45 +537,22 @@ fun NoteItemCard(
 ) {
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    val scheme = MaterialTheme.colorScheme
-    val (noteColor, textColor) = remember(note.colorHex, scheme) {
-        when (note.colorHex) {
-            "theme_surface" -> Pair(scheme.surface, scheme.onSurface)
-            "theme_primary" -> Pair(scheme.primaryContainer, scheme.onPrimaryContainer)
-            "theme_secondary" -> Pair(scheme.secondaryContainer, scheme.onSecondaryContainer)
-            "theme_tertiary" -> Pair(scheme.tertiaryContainer, scheme.onTertiaryContainer)
-            "theme_variant" -> Pair(scheme.surfaceVariant, scheme.onSurfaceVariant)
-            "theme_error" -> Pair(scheme.errorContainer, scheme.onErrorContainer)
-            else -> {
-                val bg = try {
-                    Color(android.graphics.Color.parseColor(note.colorHex))
-                } catch (e: Exception) {
-                    scheme.surface
-                }
-                val red = bg.red
-                val green = bg.green
-                val blue = bg.blue
-                val luminance = 0.299f * red + 0.587f * green + 0.114f * blue
-                val fg = if (luminance > 0.6f) Color(0xFF212121) else Color(0xFFFFFFFF)
-                Pair(bg, fg)
-            }
-        }
-    }
+    val (noteColor, textColor) = resolveNoteColors(note.colorHex)
 
     val subtitleColor = remember(textColor) {
-        textColor.copy(alpha = 0.7f)
+        textColor.copy(alpha = 0.72f)
     }
 
     val formattedDate = remember(note.timestamp) {
-        val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+        val sdf = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
         sdf.format(Date(note.timestamp))
     }
 
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Note") },
-            text = { Text("Are you sure you want to permanently delete \"${note.title.ifBlank { "Untitled Note" }}\"?") },
+            title = { Text("Delete this note?") },
+            text = { Text("\"${note.title.ifBlank { "Untitled" }}\" will be gone for good.") },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
@@ -521,19 +563,20 @@ fun NoteItemCard(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel")
+                    Text("Keep it")
                 }
             }
         )
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = noteColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        shape = shape,
+        color = noteColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = { showDeleteConfirm = true }
@@ -542,72 +585,56 @@ fun NoteItemCard(
     ) {
         Column(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 14.dp)
                 .fillMaxWidth()
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = note.title.ifBlank { "Untitled" },
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontStyle = if (note.title.isBlank()) FontStyle.Italic else FontStyle.Normal,
+                    color = if (note.title.isBlank()) subtitleColor else textColor,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 2.dp)
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onPinClick,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = if (note.isPinned) "Unstar Note" else "Star Note",
-                            tint = if (note.isPinned) MaterialTheme.colorScheme.primary else textColor.copy(alpha = 0.3f),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    IconButton(
-                        onClick = { showDeleteConfirm = true },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Delete Note",
-                            tint = textColor.copy(alpha = 0.5f),
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                IconButton(
+                    onClick = onPinClick,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = if (note.isPinned) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = if (note.isPinned) "Unstar Note" else "Star Note",
+                        tint = if (note.isPinned) MaterialTheme.colorScheme.primary else textColor.copy(alpha = 0.3f),
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = note.content.ifBlank { "No content" },
-                fontSize = 14.sp,
-                color = subtitleColor,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.heightIn(min = 40.dp)
-            )
+            if (note.content.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = note.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = subtitleColor,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = formattedDate,
-                fontSize = 11.sp,
-                color = subtitleColor,
-                fontWeight = FontWeight.Light,
-                modifier = Modifier.align(Alignment.End)
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor.copy(alpha = 0.5f)
             )
         }
     }

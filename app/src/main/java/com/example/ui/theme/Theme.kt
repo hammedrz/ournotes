@@ -14,39 +14,75 @@ import androidx.compose.ui.platform.LocalContext
 private val DarkColorScheme =
   darkColorScheme(
     primary = RosePrimaryDark,
+    onPrimary = RoseOnPrimaryDark,
+    primaryContainer = RosePrimaryContainerDark,
+    onPrimaryContainer = RoseOnPrimaryContainerDark,
+    inversePrimary = RosePrimaryLight,
     secondary = RoseSecondaryDark,
+    onSecondary = Color(0xFF422B24),
+    secondaryContainer = RoseSecondaryContainerDark,
+    onSecondaryContainer = RoseOnSecondaryContainerDark,
     tertiary = RoseTertiaryDark,
+    onTertiary = Color(0xFF41294B),
+    tertiaryContainer = RoseTertiaryContainerDark,
+    onTertiaryContainer = RoseOnTertiaryContainerDark,
     background = RoseBackgroundDark,
+    onBackground = RoseOnSurfaceDark,
     surface = RoseSurfaceDark,
-    onPrimary = Color(0xFF381E1E),
-    onSecondary = Color(0xFFF4DFDE),
-    onTertiary = Color(0xFF401316),
-    onBackground = Color(0xFFECE0DF),
-    onSurface = Color(0xFFECE0DF)
+    onSurface = RoseOnSurfaceDark,
+    surfaceVariant = RoseSurfaceVariantDark,
+    onSurfaceVariant = RoseOnSurfaceVariantDark,
+    surfaceTint = RosePrimaryDark,
+    inverseSurface = RoseOnSurfaceDark,
+    inverseOnSurface = Color(0xFF3A2E30),
+    errorContainer = RoseErrorContainerDark,
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = RoseOutlineDark,
+    outlineVariant = RoseOutlineVariantDark,
+    surfaceBright = Color(0xFF3D3336),
+    surfaceDim = RoseBackgroundDark,
+    surfaceContainerLowest = Color(0xFF110B0D),
+    surfaceContainerLow = Color(0xFF1E1719),
+    surfaceContainer = Color(0xFF231B1D),
+    surfaceContainerHigh = Color(0xFF2D2427),
+    surfaceContainerHighest = Color(0xFF382E31),
   )
 
 private val LightColorScheme =
   lightColorScheme(
     primary = RosePrimaryLight,
+    onPrimary = Color.White,
+    primaryContainer = RosePrimaryContainerLight,
+    onPrimaryContainer = RoseOnPrimaryContainerLight,
+    inversePrimary = RosePrimaryDark,
     secondary = RoseSecondaryLight,
-    tertiary = RoseTertiaryLight,
-    background = RoseBackgroundLight,
-    surface = RoseSurfaceLight,
-    onPrimary = Color.White,
-    onSecondary = Color(0xFF4A3535),
-    onTertiary = Color(0xFFFFFAFA),
-    onBackground = Color(0xFF2F2222),
-    onSurface = Color(0xFF2F2222),
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
     onSecondary = Color.White,
+    secondaryContainer = RoseSecondaryContainerLight,
+    onSecondaryContainer = RoseOnSecondaryContainerLight,
+    tertiary = RoseTertiaryLight,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    tertiaryContainer = RoseTertiaryContainerLight,
+    onTertiaryContainer = RoseOnTertiaryContainerLight,
+    background = RoseBackgroundLight,
+    onBackground = RoseOnSurfaceLight,
+    surface = RoseSurfaceLight,
+    onSurface = RoseOnSurfaceLight,
+    surfaceVariant = RoseSurfaceVariantLight,
+    onSurfaceVariant = RoseOnSurfaceVariantLight,
+    surfaceTint = RosePrimaryLight,
+    inverseSurface = Color(0xFF3A2E30),
+    inverseOnSurface = Color(0xFFFBEEEE),
+    errorContainer = RoseErrorContainerLight,
+    onErrorContainer = Color(0xFF410E0B),
+    outline = RoseOutlineLight,
+    outlineVariant = RoseOutlineVariantLight,
+    surfaceBright = RoseSurfaceLight,
+    surfaceDim = Color(0xFFE8DCDA),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFFBF3F2),
+    surfaceContainer = Color(0xFFF7EDEC),
+    surfaceContainerHigh = Color(0xFFF3E7E6),
+    surfaceContainerHighest = Color(0xFFEEE1E0),
   )
 
 @Composable
@@ -67,5 +103,5 @@ fun MyApplicationTheme(
       else -> LightColorScheme
     }
 
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  MaterialTheme(colorScheme = colorScheme, typography = Typography, shapes = Shapes, content = content)
 }

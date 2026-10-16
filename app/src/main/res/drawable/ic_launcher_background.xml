@@ -14,9 +14,9 @@
                 android:endX="108"
                 android:endY="108"
                 android:type="linear">
-                <item android:offset="0.0" android:color="#FFF5F5" /> <!-- Cream Rose -->
-                <item android:offset="0.5" android:color="#F2D1D1" /> <!-- Blush Rosebud -->
-                <item android:offset="1.0" android:color="#EAD8D9" /> <!-- Soft Rosy Lavender -->
+                <item android:offset="0.0" android:color="#FFF8F6" /> <!-- Ivory paper -->
+                <item android:offset="0.5" android:color="#F8DDE1" /> <!-- Rose petal -->
+                <item android:offset="1.0" android:color="#F2D0D8" /> <!-- Deeper blush -->
             </gradient>
         </aapt:attr>
     </path>

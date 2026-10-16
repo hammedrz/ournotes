@@ -106,14 +106,14 @@ class NoteWidgetProvider : AppWidgetProvider() {
             if (notes.isEmpty()) {
                 views.setTextViewText(R.id.widget_index_text, "No Notes")
                 views.setViewVisibility(R.id.widget_pin_indicator, View.GONE)
-                views.setTextViewText(R.id.widget_title_text, "Welcome to ournotes!")
+                views.setTextViewText(R.id.widget_title_text, "A note for us")
                 views.setViewVisibility(R.id.widget_content_list, View.GONE)
                 views.setViewVisibility(R.id.widget_content_text, View.VISIBLE)
                 views.setTextViewText(
                     R.id.widget_content_text,
-                    "Tap the '+' button to add your first note inside the application."
+                    "Tap + to write your first note."
                 )
-                views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#FFF5F5"))
+                views.setInt(R.id.widget_bg, "setColorFilter", Color.parseColor("#FFFCFB"))
 
                 val addIntent = Intent(context, MainActivity::class.java).apply {
                     putExtra("extra_create_note", true)
@@ -141,7 +141,7 @@ class NoteWidgetProvider : AppWidgetProvider() {
 
                 val note = notes[idx]
 
-                views.setTextViewText(R.id.widget_index_text, "Note ${idx + 1} of ${notes.size}")
+                views.setTextViewText(R.id.widget_index_text, "${idx + 1} of ${notes.size}")
                 views.setViewVisibility(
                     R.id.widget_pin_indicator,
                     if (note.isPinned) View.VISIBLE else View.GONE
@@ -156,21 +156,22 @@ class NoteWidgetProvider : AppWidgetProvider() {
                 }
                 views.setRemoteAdapter(R.id.widget_content_list, serviceIntent)
 
+                // Mirrors the light color scheme containers in ui/theme/Color.kt
                 val resolvedColorStr = when (note.colorHex) {
-                    "theme_surface" -> "#FFF5F5"
-                    "theme_primary" -> "#F4DFDE"
-                    "theme_secondary" -> "#F7E5E4"
-                    "theme_tertiary" -> "#EAD8D9"
-                    "theme_variant" -> "#FDF6F6"
-                    "theme_error" -> "#F2D1D1"
+                    "theme_surface" -> "#FFFCFB"
+                    "theme_primary" -> "#F8DDE1"
+                    "theme_secondary" -> "#F9E3D6"
+                    "theme_tertiary" -> "#EEDFF2"
+                    "theme_variant" -> "#F3E9E7"
+                    "theme_error" -> "#FADBD8"
                     else -> note.colorHex
                 }
 
                 try {
                     val colorVal = Color.parseColor(resolvedColorStr)
-                    views.setInt(R.id.widget_root, "setBackgroundColor", colorVal)
+                    views.setInt(R.id.widget_bg, "setColorFilter", colorVal)
                 } catch (e: Exception) {
-                    views.setInt(R.id.widget_root, "setBackgroundColor", Color.parseColor("#FFF5F5"))
+                    views.setInt(R.id.widget_bg, "setColorFilter", Color.parseColor("#FFFCFB"))
                 }
 
                 val prevIntent = Intent(context, NoteWidgetProvider::class.java).apply {

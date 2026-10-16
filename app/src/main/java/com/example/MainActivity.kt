@@ -7,9 +7,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,10 +59,16 @@ class MainActivity : ComponentActivity() {
                     currentScreen = Screen.List
                 }
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize()
-                ) { innerPadding ->
-                    when (val screen = currentScreen) {
+                // Each screen draws its own bars and insets; a soft crossfade moves between them
+                Crossfade(
+                    targetState = currentScreen,
+                    animationSpec = tween(durationMillis = 280),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    label = "screenCrossfade"
+                ) { screen ->
+                    when (screen) {
                         is Screen.List -> {
                             NoteListScreen(
                                 notes = notesList,
@@ -84,8 +92,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onDeleteNote = { note ->
                                     viewModel.deleteNoteById(note.id)
-                                },
-                                modifier = Modifier.padding(innerPadding)
+                                }
                             )
                         }
                         is Screen.Detail -> {
@@ -105,8 +112,7 @@ class MainActivity : ComponentActivity() {
                                             currentScreen = Screen.List
                                         }
                                     }
-                                } else null,
-                                modifier = Modifier.padding(innerPadding)
+                                } else null
                             )
                         }
                     }
