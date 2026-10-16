@@ -1,5 +1,7 @@
 # ournotes ♥
 
+[![Android CI](https://github.com/hammedrz/ournotes/actions/workflows/android.yml/badge.svg)](https://github.com/hammedrz/ournotes/actions/workflows/android.yml)
+
 A small, quiet notes app for two people — with a home-screen widget that keeps your latest note in view.
 
 <p align="center">
