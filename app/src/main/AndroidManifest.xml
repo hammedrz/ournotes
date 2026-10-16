@@ -32,9 +32,9 @@
             android:label="Note Widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.example.widget.ACTION_PREV" />
-                <action android:name="com.example.widget.ACTION_NEXT" />
-                <action android:name="com.example.widget.ACTION_REFRESH" />
+                <action android:name="com.ournotes.widget.ACTION_PREV" />
+                <action android:name="com.ournotes.widget.ACTION_NEXT" />
+                <action android:name="com.ournotes.widget.ACTION_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
