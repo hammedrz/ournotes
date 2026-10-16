@@ -1,0 +1,6 @@
+{
+  "name": "ournotes",
+  "description": "A elegant notes application with an interactive Home Screen Widget to view and cycle through your notes easily.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
