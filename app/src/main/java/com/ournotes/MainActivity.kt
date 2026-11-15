@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ournotes.data.api.QrPairingParser
 import com.ournotes.data.model.Note
 import com.ournotes.ui.screens.NoteDetailScreen
 import com.ournotes.ui.screens.NoteListScreen
@@ -123,11 +124,38 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+
+        val dataUri = intent.data
+        if (intent.action == Intent.ACTION_VIEW && dataUri != null &&
+            "ournotes".equals(dataUri.scheme, ignoreCase = true) &&
+            "pair".equals(dataUri.host, ignoreCase = true)
+        ) {
+            initialScreenState = Screen.List
+            val result = QrPairingParser.parse(dataUri.toString())
+            if (result.isSuccess) {
+                QrPairingParser.saveToPrefs(this, result.getOrThrow())
+                android.widget.Toast.makeText(
+                    this,
+                    "Paired! Syncing notes…",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                viewModel.syncWithServer(this)
+            } else {
+                android.widget.Toast.makeText(
+                    this,
+                    result.exceptionOrNull()?.message ?: "Invalid pairing link",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+            return
+        }
+
         val createNote = intent.getBooleanExtra("extra_create_note", false)
         val editNoteId = intent.getLongExtra("extra_note_id", -1L)
 

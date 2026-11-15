@@ -1,6 +1,7 @@
 package com.ournotes.ui.screens
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -29,10 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ournotes.R
+import com.ournotes.data.api.QrPairingParser
 import com.ournotes.data.model.Note
 import java.text.SimpleDateFormat
 import java.util.*
@@ -59,6 +63,7 @@ fun NoteListScreen(
 
     // Settings & Collaboration Dialog State
     var showCollabDialog by remember { mutableStateOf(false) }
+    var showQrScanner by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("SyncPrefs", Context.MODE_PRIVATE) }
@@ -70,6 +75,19 @@ fun NoteListScreen(
     val isSyncConfigured = syncBaseUrl.isNotBlank() && workspaceKey.isNotBlank()
     var syncUsername by remember { mutableStateOf(prefs.getString("sync_username", "") ?: "") }
     var syncPassword by remember { mutableStateOf(prefs.getString("sync_password", "") ?: "") }
+
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPrefs, _ ->
+            workspaceKey = sharedPrefs.getString("sync_workspace_key", "") ?: ""
+            syncBaseUrl = sharedPrefs.getString("sync_base_url", "") ?: ""
+            syncUsername = sharedPrefs.getString("sync_username", "") ?: ""
+            syncPassword = sharedPrefs.getString("sync_password", "") ?: ""
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
 
     // Filter notes based on search query
     val filteredNotes = remember(notes, searchQuery) {
@@ -105,6 +123,27 @@ fun NoteListScreen(
         }
     }
 
+    if (showQrScanner) {
+        QrScannerDialog(
+            onDismiss = { showQrScanner = false },
+            onPairingSuccess = { config ->
+                QrPairingParser.saveToPrefs(context, config)
+                workspaceKey = config.workspaceKey
+                syncBaseUrl = config.baseUrl
+                syncUsername = config.username
+                syncPassword = config.password
+                showQrScanner = false
+                showCollabDialog = false
+                android.widget.Toast.makeText(
+                    context,
+                    "Paired! Syncing notes…",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                onSyncClick()
+            }
+        )
+    }
+
     if (showCollabDialog) {
         val fieldShape = RoundedCornerShape(14.dp)
         AlertDialog(
@@ -124,6 +163,20 @@ fun NoteListScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    FilledTonalButton(
+                        onClick = { showQrScanner = true },
+                        shape = fieldShape,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qr_code_scanner),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Scan QR code to pair")
+                    }
 
                     // Collaboration key / Bin ID Input
                     OutlinedTextField(

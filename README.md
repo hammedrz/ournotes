@@ -102,6 +102,16 @@ Each note looks like:
 
 An optional username and password are sent as HTTP Basic auth. Notes travel as plain JSON, so use an HTTPS server you trust. Sync credentials stay on the device and are excluded from Android backups.
 
+### Quick-pair QR code
+
+You can also tap **Scan QR code to pair** under **Share → Write together** (or open an `ournotes://pair` link) to fill in the server and sync immediately. The QR code encodes:
+
+```
+ournotes://pair?v=1&url=<baseUrl>&key=<sharedKey>&username=<optional>&password=<optional>
+```
+
+Each parameter value is standard URL-encoded (`UTF-8`). A JSON object with `{ "type": "ournotes-pair", "v": 1, "url": "...", "key": "...", "username": "...", "password": "..." }` is also accepted.
+
 ## Project layout
 
 ```
