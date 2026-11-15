@@ -1,0 +1,177 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version tag to release (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Validate signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=()
+          [ -z "${KEYSTORE_BASE64:-}" ] && missing+=("KEYSTORE_BASE64")
+          [ -z "${STORE_PASSWORD:-}" ] && missing+=("STORE_PASSWORD")
+          [ -z "${KEY_PASSWORD:-}" ] && missing+=("KEY_PASSWORD")
+          if [ ${#missing[@]} -ne 0 ]; then
+            echo "::error::Missing required GitHub Actions secrets: ${missing[*]}. See README.md for setup instructions."
+            exit 1
+          fi
+
+      - name: Resolve release version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+
+          if [ -z "$TAG" ] || [[ "$TAG" =~ [[:space:]] ]]; then
+            echo "::error::Invalid release tag: '$TAG'"
+            exit 1
+          fi
+
+          VERSION_NAME="${TAG#v}"
+          if [[ "$VERSION_NAME" =~ ^([0-9]+)\.([0-9]+)(\.([0-9]+))?([-+].*)?$ ]]; then
+            MAJOR="${BASH_REMATCH[1]}"
+            MINOR="${BASH_REMATCH[2]}"
+            PATCH="${BASH_REMATCH[4]:-0}"
+            VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
+            if [ "$VERSION_CODE" -lt 1 ]; then
+              VERSION_CODE=1
+            fi
+          else
+            VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          fi
+
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "Releasing tag=${TAG} versionName=${VERSION_NAME} versionCode=${VERSION_CODE}"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # gradle/gradle-daemon-jvm.properties pins the Gradle daemon to JDK 25, so install that
+      # rather than a JDK that Gradle would then have to download a second toolchain beside.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # The basic cache provider is MIT-licensed; v6's default "enhanced" provider is a
+      # proprietary component under Gradle's separate terms of use.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Decode and verify signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          KEYSTORE_PATH="${RUNNER_TEMP}/release-keystore.jks"
+          KEY_ALIAS_EFFECTIVE="${KEY_ALIAS:-upload}"
+
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"; then
+            echo "::error::Failed to decode KEYSTORE_BASE64. Ensure it is valid base64."
+            exit 1
+          fi
+
+          if ! keytool -list -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS_EFFECTIVE" -storepass:env STORE_PASSWORD >/dev/null; then
+            echo "::error::Keystore verification failed. Check STORE_PASSWORD and KEY_ALIAS (defaults to 'upload')."
+            exit 1
+          fi
+
+          echo "KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+
+      - name: Unit tests and screenshot verification
+        run: ./gradlew testDebugUnitTest verifyRoborazziDebug
+
+      - name: Upload screenshot diffs and test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: roborazzi-diffs
+          path: |
+            app/build/outputs/roborazzi
+            app/build/reports/tests
+          if-no-files-found: ignore
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          VERSION_NAME: ${{ env.VERSION_NAME }}
+          VERSION_CODE: ${{ env.VERSION_CODE }}
+        run: ./gradlew assembleRelease
+
+      - name: Prepare release assets
+        run: |
+          APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' ! -name '*-unsigned.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::No signed release APK found in app/build/outputs/apk/release/."
+            exit 1
+          fi
+
+          DIST_DIR="${RUNNER_TEMP}/release-dist"
+          mkdir -p "$DIST_DIR"
+          APK_NAME="ournotes-${VERSION_NAME}.apk"
+          cp "$APK_PATH" "${DIST_DIR}/${APK_NAME}"
+          (cd "$DIST_DIR" && sha256sum "$APK_NAME" > "${APK_NAME}.sha256")
+
+          echo "RELEASE_APK=${DIST_DIR}/${APK_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_SHA256=${DIST_DIR}/${APK_NAME}.sha256" >> "$GITHUB_ENV"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ournotes-release-${{ env.VERSION_NAME }}
+          path: ${{ runner.temp }}/release-dist/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$RELEASE_APK" "$RELEASE_SHA256" --clobber
+          else
+            TARGET_ARGS=()
+            if ! git rev-parse -q --verify "refs/tags/$RELEASE_TAG" >/dev/null; then
+              TARGET_ARGS=(--target "$GITHUB_SHA")
+            fi
+            gh release create "$RELEASE_TAG" "$RELEASE_APK" "$RELEASE_SHA256" \
+              "${TARGET_ARGS[@]}" \
+              --title "ournotes $RELEASE_TAG" \
+              --generate-notes
+          fi
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release-keystore.jks"

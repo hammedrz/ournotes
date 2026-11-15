@@ -14,8 +14,8 @@ android {
     applicationId = "com.ournotes"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+    versionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -23,17 +23,23 @@ android {
   // Keys never live in the repo. Release signing is read from the environment; without it,
   // assembleRelease produces an unsigned APK. A git-ignored debug.keystore in the project root
   // keeps debug signatures stable; otherwise the SDK's default debug key is used.
-  val releaseKeystore = file(System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks")
-  val hasReleaseSigning = releaseKeystore.exists() && System.getenv("STORE_PASSWORD") != null
+  val releaseKeystorePath =
+      System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() } ?: "${rootDir}/my-upload-key.jks"
+  val releaseKeystore = file(releaseKeystorePath)
+  val storePasswordEnv = System.getenv("STORE_PASSWORD")?.takeIf { it.isNotEmpty() }
+  val keyAliasEnv = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "upload"
+  val keyPasswordEnv = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: storePasswordEnv
+  val hasReleaseSigning =
+      releaseKeystore.exists() && storePasswordEnv != null && keyPasswordEnv != null
   val localDebugKeystore = file("${rootDir}/debug.keystore")
 
   signingConfigs {
     if (hasReleaseSigning) {
       create("release") {
         storeFile = releaseKeystore
-        storePassword = System.getenv("STORE_PASSWORD")
-        keyAlias = "upload"
-        keyPassword = System.getenv("KEY_PASSWORD")
+        storePassword = storePasswordEnv
+        keyAlias = keyAliasEnv
+        keyPassword = keyPasswordEnv
       }
     }
     if (localDebugKeystore.exists()) {
