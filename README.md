@@ -38,15 +38,29 @@ Install on a connected device or emulator:
 
 ### Release builds
 
-Signing keys never live in this repository. To produce a signed release, point the build at your upload key through the environment:
+Signing keys never live in this repository. To produce a signed release locally, point the build at your upload key through the environment:
 
 | Variable        | Meaning                                                        |
 | --------------- | -------------------------------------------------------------- |
 | `KEYSTORE_PATH` | Path to your keystore (defaults to `my-upload-key.jks` in the project root) |
 | `STORE_PASSWORD`| Keystore password                                              |
-| `KEY_PASSWORD`  | Password for the `upload` key alias                            |
+| `KEY_PASSWORD`  | Password for the key alias                                     |
+| `KEY_ALIAS`     | Key alias in the keystore (defaults to `upload`)               |
 
 Without them, `./gradlew assembleRelease` still works and produces an unsigned APK.
+
+#### Automated releases (GitHub Actions)
+
+Pushing a tag like `v1.0.0` (or triggering **Release APK** manually via `workflow_dispatch`) runs `.github/workflows/release.yml`, signs the APK, verifies tests and screenshots, and publishes a GitHub Release with `ournotes-<version>.apk` and its `.sha256` checksum.
+
+Configure these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret            | Meaning                                               |
+| ----------------- | ----------------------------------------------------- |
+| `KEYSTORE_BASE64` | Base64-encoded `.jks` / `.keystore` file (`base64 -w0 my-upload-key.jks`) |
+| `STORE_PASSWORD`  | Keystore password                                     |
+| `KEY_PASSWORD`    | Key password                                          |
+| `KEY_ALIAS`       | Optional key alias (defaults to `upload`)             |
 
 ## Tests
 
